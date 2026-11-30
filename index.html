@@ -533,6 +533,7 @@
       <label class="account-check"><input id="account-motion" disabled type="checkbox"> Reduzir animações</label>
       <div class="account-actions"><button id="account-save" type="submit" disabled>SALVAR PERFIL</button><button id="account-reload" type="button">RECARREGAR PERFIL</button></div>
     </form>
+    <section aria-labelledby="telegram-profile-title"><h3 id="telegram-profile-title">Telegram do seu perfil</h3><p>Vincule sua conta para receber seus resumos e lembretes de compromissos. A primeira mensagem com o código confirma o vínculo; outras mensagens não executam comandos.</p><p id="telegram-profile-status" role="status">Consultando vínculo…</p><button id="telegram-connect" type="button" disabled>VINCULAR TELEGRAM</button> <button id="telegram-disconnect" type="button" hidden>DESCONECTAR TELEGRAM</button><p><a id="telegram-pair-link" hidden target="_blank" rel="noopener noreferrer">ABRIR BOT E ENVIAR CÓDIGO</a></p><code id="telegram-pair-code" style="overflow-wrap:anywhere"></code></section>
     <section><h3>Imagens guardadas</h3><p>PNG/JPEG · até 5 MB por arquivo · cópias otimizadas até 1600 px · 100 imagens e 100 MB por usuário. A foto do perfil não altera o reconhecimento facial.</p><div id="account-images" class="account-images"></div></section>
     <section><h3>Conversas salvas</h3><p>Últimas 50 conversas. O restante permanece no banco.</p><button id="account-history-refresh" type="button">ATUALIZAR HISTÓRICO</button><div id="account-history" class="account-history"></div></section>
   </dialog>
@@ -570,6 +571,7 @@
     <section id="agenda-editor" class="agenda-editor" hidden aria-labelledby="agenda-editor-title"><h3 id="agenda-editor-title">Novo compromisso</h3><p id="agenda-draft-status" role="status"></p><form id="agenda-form"><label>Título<input id="agenda-item-title" required maxlength="160" autocomplete="off"></label><div class="agenda-form-grid"><label>Início<input id="agenda-start" type="datetime-local" required min="2000-01-01T00:00" max="2099-12-31T23:59"></label><label>Fim<input id="agenda-end" type="datetime-local" required min="2000-01-01T00:00" max="2099-12-31T23:59"></label><label>Lembrar<select id="agenda-reminder"><option value="">Sem lembrete</option><option value="0">No horário</option><option value="5">5 minutos antes</option><option value="10">10 minutos antes</option><option value="15">15 minutos antes</option><option value="30">30 minutos antes</option><option value="60">1 hora antes</option><option value="1440">1 dia antes</option></select></label></div><p id="agenda-duration"></p><label>Local ou link<input id="agenda-location" maxlength="240" autocomplete="off"></label><label>Descrição<textarea id="agenda-description" rows="3" maxlength="2000"></textarea></label><div class="agenda-editor-actions"><button type="submit" id="agenda-submit">SALVAR COMPROMISSO</button><button id="agenda-close-editor" type="button">FECHAR RASCUNHO</button><button id="agenda-discard-draft" type="button">DESCARTAR RASCUNHO</button></div></form></section>
     <section id="agenda-conflict" class="agenda-warning" hidden><h3>O compromisso mudou em outro dispositivo</h3><p>Seu rascunho foi mantido. Confira a versão salva abaixo antes de escolher.</p><div id="agenda-conflict-preview"></div><button id="agenda-use-remote" type="button">CARREGAR VERSÃO SALVA</button><button id="agenda-keep-draft" type="button">MANTER RASCUNHO</button></section>
     <section id="agenda-confirm" class="agenda-warning" hidden><p id="agenda-confirm-message"></p><button id="agenda-confirm-yes" type="button">CONFIRMAR</button><button id="agenda-confirm-no" type="button">VOLTAR</button></section>
+    <p id="telegram-notifications-status" hidden role="status" style="text-align:center;color:#c4b5d8;font-size:12px"></p>
     <footer class="agenda-footnote">Compromissos salvos ficam disponíveis no Mac e no celular. Os lembretes dependem do JARVIS aberto e da conexão com o Mac; não são alarmes garantidos com o app fechado.</footer>
   </dialog>
 
@@ -596,6 +598,8 @@
   <script src="js/daily-summary.js"></script>
   <script src="js/commands.js"></script>
   <script src="js/enrollment.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/telegram-profile.js"></script>
   <script src="js/chat.js"></script>
   <script src="js/app.js"></script>
   <script src="js/face-mode.js"></script>

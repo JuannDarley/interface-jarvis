@@ -7,7 +7,7 @@
        O frontend não envia Authorization nem acessa a GROQ_API_KEY.
        ========================================================================== */
     async function processUserCommand(commandText) {
-      if(window.JarvisCommands?.pending && /^(sim|confirmo|confirmar|confirme|não|nao|desisto|cancelar)[.!]?$/i.test(commandText.trim())){showToast("Use os botões CONFIRMAR ou DESCARTAR na prévia.");return;}
+      if(await window.JarvisCommands?.respond(commandText))return;
       if(window.JarvisCommands&&!window.JarvisCommands.begin()){showToast("Aguarde a confirmação atual antes de enviar outro comando.");return;}
       isBusy = true;
       setOrbState("thinking");
@@ -64,7 +64,7 @@
           return;
         }
 
-        if(data.command?.handled){const index=sessionHistory.indexOf(userEntry);if(index>=0)sessionHistory.splice(index,1);window.JarvisCommands.receive(data.command);window.JarvisAccount?.recordTurn(commandText,data.response);setDialogueText(null,data.response);setHudStatus("ONLINE", "#10b981");setOrbState("idle");speakText("O resultado está no painel do JARVIS. Confira os detalhes e, se houver uma ação, use os botões para confirmar ou descartar.");return;}
+        if(data.command?.handled){const index=sessionHistory.indexOf(userEntry);if(index>=0)sessionHistory.splice(index,1);window.JarvisCommands.receive(data.command);window.JarvisAccount?.recordTurn(commandText,data.response);setDialogueText(null,data.response);setHudStatus("ONLINE", "#10b981");setOrbState("idle");speakText(data.command.action ? `${data.command.action.title}. ${data.command.action.details.join(". ")}. Diga pode confirmar ou descartar.` : data.response);return;}
         window.JarvisMemory?.used(data.sources);
         const rawReply = data.response || "";
 
