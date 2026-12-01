@@ -112,7 +112,7 @@ window.JarvisNotes = (() => {
         : 'Notas locais · servidor ainda não configurado ou indisponível';
     } finally {
       busy = false;
-      if (queued && ready && !conflict) upload();
+      if (queued && ready && !conflict) await upload();
     }
   }
 
@@ -152,6 +152,15 @@ window.JarvisNotes = (() => {
     });
     setTimeout(synchronize, 0);
   });
-  window.addEventListener('focus', () => { if (ready && !dirty() && !conflict) synchronize(); });
+  function recover() {
+    if (document.hidden || busy || conflict) return;
+    if (!ready || !dirty()) void synchronize();
+    else void upload();
+  }
+  window.addEventListener('focus', recover);
+  window.addEventListener('online', recover);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) recover(); });
+  const recoveryTimer = setInterval(recover, 30000);
+  window.addEventListener('pagehide', () => clearInterval(recoveryTimer), {once:true});
   return { changed, synchronize };
 })();

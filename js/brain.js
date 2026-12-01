@@ -450,16 +450,18 @@
     });
 
     btnCloseModal.addEventListener("click", () => {
+      if(window.JarvisAccount?.imageBusy)return;
       modalNote.classList.remove("open");
     });
 
     modalNote.addEventListener("click", (e) => {
       if (e.target === modalNote) {
+        if(window.JarvisAccount?.imageBusy)return;
         modalNote.classList.remove("open");
       }
     });
 
-    btnSaveCurrentNote.addEventListener("click", () => {
+    window.saveNoteEditorDraft = function() {
       const id = modalNoteId.value;
       const title = modalInputTitle.value.trim();
       const area = modalSelectArea.value;
@@ -467,7 +469,7 @@
 
       if (!title || !body) {
         showToast("Preencha o título e o conteúdo da nota.");
-        return;
+        return null;
       }
 
       if (id) {
@@ -483,12 +485,20 @@
         // Criar nova nota
         const newId = "note_" + Date.now();
         currentNotes.push({ id: newId, title, area, body });
+        modalNoteId.value = newId;
         showToast(`Nota "${title}" criada.`);
       }
 
       saveNotesToStorage();
-      modalNote.classList.remove("open");
       renderGraph();
+      return modalNoteId.value;
+    };
+
+    btnSaveCurrentNote.addEventListener("click", async () => {
+      if(window.JarvisAccount?.imageBusy)return;
+      if (!window.saveNoteEditorDraft())return;
+      if (window.JarvisAccount && !await window.JarvisAccount.saveNoteImage())return;
+      modalNote.classList.remove("open");
     });
 
     btnDeleteCurrentNote.addEventListener("click", () => {

@@ -7,7 +7,7 @@
   const resetButton = document.getElementById("reset-globe");
   const mapLibreUrl = "https://unpkg.com/maplibre-gl@5.6.2/dist";
   const initialView = { center: [-51, -16], zoom: 1.25, pitch: 0, bearing: 0 };
-  const mobile = /JARVISAndroid|Android/i.test(navigator.userAgent);
+  const mobile = /JARVISAndroid|Android|iPhone|iPad|JARVISiOS/i.test(navigator.userAgent);
   let map;
   let savedView = initialView;
   let savedLayers;

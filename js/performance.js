@@ -1,6 +1,6 @@
 /* Limita o trabalho gráfico no celular e pausa regiões fora da tela. */
 (() => {
-  const mobile = /Android|iPhone|JARVISAndroid/i.test(navigator.userAgent);
+  const mobile = /Android|iPhone|iPad|JARVISAndroid|JARVISiOS/i.test(navigator.userAgent);
   document.documentElement.classList.toggle('mobile-lite', mobile);
   document.documentElement.classList.toggle('android-lite', /Android|JARVISAndroid/i.test(navigator.userAgent));
 

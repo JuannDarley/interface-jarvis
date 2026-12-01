@@ -3,6 +3,7 @@ window.JarvisAccount = (() => {
   const $ = id => document.getElementById(id);
   let owner, profile, busy=false, opening=false;
   let flushing=false;
+  let imageBusy=false, selectedUrl, imageGeneration=0;
   const base=()=>window.JARVIS_API_BASE_URL;
   const text=message=>{ $('account-status').textContent=message; };
   async function request(path,options={}) {
@@ -48,9 +49,53 @@ window.JarvisAccount = (() => {
     }finally{bitmap.close();}
     return request('/api/images'+(noteId?'?noteId='+encodeURIComponent(noteId):''),{method:'POST',headers:{'Content-Type':'image/png'},body});
   }
+  function viewImage(src){
+    let dialog=$('note-image-viewer');
+    if(!dialog){
+      dialog=document.createElement('dialog');dialog.id='note-image-viewer';dialog.className='account-dialog image-viewer';dialog.setAttribute('aria-label','Imagem ampliada');
+      const close=document.createElement('button');close.type='button';close.textContent='FECHAR IMAGEM';close.addEventListener('click',()=>dialog.close());
+      const img=document.createElement('img');img.alt='Imagem ampliada da nota';dialog.append(close,img);document.body.append(dialog);
+      dialog.addEventListener('close',()=>img.removeAttribute('src'));
+    }
+    dialog.querySelector('img').src=src;if(!dialog.open)dialog.showModal();
+  }
+  function clearSelectedImage(){
+    if(selectedUrl)URL.revokeObjectURL(selectedUrl);selectedUrl=null;
+    $('note-image-file').value='';$('note-image-selected')?.remove();
+  }
+  function selectedImage(){
+    if(selectedUrl)URL.revokeObjectURL(selectedUrl);selectedUrl=null;$('note-image-selected')?.remove();
+    const file=$('note-image-file').files[0];if(!file)return;
+    if(!['image/png','image/jpeg'].includes(file.type)||file.size>5242880){$('note-images-status').textContent='Escolha PNG/JPEG de até 5 MB.';return;}
+    selectedUrl=URL.createObjectURL(file);
+    const card=document.createElement('div');card.id='note-image-selected';card.className='account-image-card';
+    const preview=document.createElement('button');preview.type='button';preview.className='image-open';preview.setAttribute('aria-label','Ampliar imagem selecionada');
+    const img=document.createElement('img');img.src=selectedUrl;img.alt='Prévia da imagem selecionada';preview.append(img);preview.addEventListener('click',()=>viewImage(selectedUrl));
+    const caption=document.createElement('small');caption.textContent='Prévia local · aguardando salvar';
+    const remove=document.createElement('button');remove.type='button';remove.textContent='REMOVER SELEÇÃO';remove.addEventListener('click',()=>{clearSelectedImage();$('note-images-status').textContent='Seleção removida. As imagens já salvas foram mantidas.';});
+    card.append(preview,caption,remove);$('note-image-field').insertBefore(card,$('note-images'));
+    $('note-images-status').textContent='Imagem selecionada. SALVAR ALTERAÇÕES também salva a imagem; toque na prévia para ampliar.';
+  }
+  async function saveNoteImage(){
+    const file=$('note-image-file').files[0];if(!file)return true;if(imageBusy)return false;
+    imageBusy=true;let id;const controls=[...$('modal-note').querySelectorAll('button,input,textarea,select')];const previous=controls.map(node=>node.disabled);
+    try{
+      id=window.saveNoteEditorDraft?.();if(!id)throw new Error('Preencha o título e o conteúdo da nota antes de salvar a imagem.');
+      controls.forEach(node=>node.disabled=true);
+      $('note-images-status').textContent='Salvando nota e imagem…';
+      await window.JarvisNotes?.synchronize();
+      if($('modal-note-id').value!==id||!$('modal-note').classList.contains('open'))throw new Error('A nota aberta mudou. Reabra a nota e tente novamente.');
+      const saved=await upload(file,id);
+      $('note-images').append(imageCard(saved));clearSelectedImage();await noteImages();
+      $('note-images-status').textContent='Imagem salva na nota. Toque na miniatura para ampliar.';return true;
+    }catch(error){$('note-images-status').textContent=error.message+' A seleção foi mantida para tentar novamente.';return false;}
+    finally{controls.forEach((node,index)=>node.disabled=previous[index]);imageBusy=false;}
+  }
   function imageCard(info,afterDelete){
     const card=document.createElement('div');card.className='account-image-card';
     const img=document.createElement('img');img.src=base()+`/api/images/${info.id}/content`;img.alt=info.noteId?'Imagem anexada à nota':'Imagem do perfil';img.loading='lazy';
+    const open=document.createElement('button');open.type='button';open.className='image-open';open.setAttribute('aria-label','Ampliar imagem salva');open.append(img);open.addEventListener('click',()=>viewImage(img.src));
+    img.addEventListener('error',()=>{label.textContent='Não foi possível carregar a imagem. Reabra a nota para tentar novamente.';});
     const label=document.createElement('small');label.textContent=info.noteId?'Nota: '+(currentNotes.find(n=>n.id===info.noteId)?.title||'nota removida'):'Imagem de perfil';
     const remove=document.createElement('button');remove.type='button';remove.textContent='EXCLUIR IMAGEM';
     remove.addEventListener('click',async()=>{
@@ -58,7 +103,7 @@ window.JarvisAccount = (() => {
       remove.disabled=true;
       try{await request('/api/images/'+info.id,{method:'DELETE'});card.remove();await afterDelete?.(info.id);}catch(error){if($('modal-note').classList.contains('open'))$('note-images-status').textContent=error.message;else text(error.message);remove.disabled=false;}
     });
-    card.append(img,label,remove);return card;
+    card.append(open,label,remove);return card;
   }
   async function gallery(){
     const images=await request('/api/images');$('account-images').replaceChildren(...images.map(info=>imageCard(info,async id=>{
@@ -98,12 +143,12 @@ window.JarvisAccount = (() => {
     }catch(_){text('Não foi possível guardar o histórico local. Libere espaço no dispositivo.');}
   }
   async function noteImages(){
-    const id=$('modal-note-id').value;
-    $('note-image-file').disabled=!id;$('note-image-upload').disabled=!id;
-    $('note-images').replaceChildren();$('note-images-status').textContent=id?'Imagens desta nota · salve e sincronize alterações antes de anexar.':'Salve e sincronize a nota para anexar imagens.';
+    const id=$('modal-note-id').value,generation=++imageGeneration;
+    $('note-image-file').disabled=false;$('note-image-upload').disabled=false;
+    $('note-images-status').textContent='Escolha uma imagem para ver a prévia; SALVAR ALTERAÇÕES salva o texto e a imagem.';
     if(!id)return;
-    try{const images=await request('/api/images?noteId='+encodeURIComponent(id));if($('modal-note-id').value===id)$('note-images').replaceChildren(...images.map(info=>imageCard(info)));}
-    catch(_){if($('modal-note-id').value===id)$('note-images-status').textContent='Imagens indisponíveis; o texto da nota continua preservado.';}
+    try{const images=await request('/api/images?noteId='+encodeURIComponent(id));if(generation===imageGeneration&&$('modal-note-id').value===id){$('note-images').replaceChildren(...images.map(info=>imageCard(info)));if(images.length)$('note-images-status').textContent=images.length+' imagem(ns) salva(s) nesta nota. Toque para ampliar.';}}
+    catch(error){if(generation===imageGeneration&&$('modal-note-id').value===id)$('note-images-status').textContent='Não foi possível carregar as imagens: '+error.message;}
   }
   window.addEventListener('DOMContentLoaded',()=>{
     $('open-account').addEventListener('click',async()=>{
@@ -131,13 +176,13 @@ window.JarvisAccount = (() => {
     });
     $('account-motion').addEventListener('change',()=>applyMotion(String($('account-motion').checked)));
     $('account-history-refresh').addEventListener('click',async()=>{try{await flush();await history();}catch(error){text(error.message);}});
+    $('note-image-file').addEventListener('change',selectedImage);
     $('note-image-upload').addEventListener('click',async()=>{
-      const button=$('note-image-upload');const id=$('modal-note-id').value;if(!id)return;button.disabled=true;
-      try{await upload($('note-image-file').files[0],id);$('note-image-file').value='';if($('modal-note-id').value===id)await noteImages();}
-      catch(error){$('note-images-status').textContent=error.message;}finally{button.disabled=!$('modal-note-id').value;}
+      if(!$('note-image-file').files[0]){$('note-images-status').textContent='Escolha uma imagem antes de anexar.';return;}
+      await saveNoteImage();
     });
-    new MutationObserver(()=>{if($('modal-note').classList.contains('open'))noteImages();}).observe($('modal-note'),{attributes:true,attributeFilter:['class']});
+    new MutationObserver(()=>{if($('modal-note').classList.contains('open')){clearSelectedImage();$('note-images').replaceChildren();void noteImages();}else{imageGeneration++;clearSelectedImage();}}).observe($('modal-note'),{attributes:true,attributeFilter:['class']});
   });
   window.addEventListener('online',flush);window.addEventListener('focus',flush);
-  return {recordTurn};
+  return {recordTurn,saveNoteImage,get imageBusy(){return imageBusy;}};
 })();

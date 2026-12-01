@@ -44,7 +44,7 @@
         if (ttsDot) ttsDot.classList.toggle("dot-online", Boolean(status.fish_configured));
         if (modelLabel) modelLabel.textContent = `MODELO: ${status.groq_model || "Groq"}`;
         const supportsSpeech = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
-        if (sttStatus) sttStatus.textContent = supportsSpeech ? "DISPONÍVEL" : "NÃO SUPORTADO";
+        if (sttStatus) sttStatus.textContent = supportsSpeech ? (window.JarvisDesktopSpeech ? "NATIVO MACOS" : "DISPONÍVEL") : "NÃO SUPORTADO";
         if (sttDot) sttDot.classList.toggle("dot-online", supportsSpeech);
       } catch (error) {
         for (const id of ["service-groq-status", "service-tts-status", "service-stt-status"]) {

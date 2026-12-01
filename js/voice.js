@@ -6,25 +6,27 @@
     let currentAudio = null;
     let currentAudioUrl = null;
 
-    // Mantém os mesmos eventos da Web Speech API usando o reconhecedor do Android.
-    if (window.JarvisAndroidSpeech) {
+    // Mantém os eventos da Web Speech API usando o reconhecedor nativo do aplicativo.
+    const jarvisNativeSpeech = window.JarvisDesktopSpeech || window.JarvisNativeSpeech || window.JarvisAndroidSpeech;
+    if (jarvisNativeSpeech) {
       window.SpeechRecognition = class {
         constructor() {
           this.active = false;
-          window.addEventListener('jarvis-native-speech', event => {
-            const { type, value } = event.detail;
+          const receive = ({ type, value }) => {
             if (type === 'start') this.onstart?.();
             if (type === 'result') this.onresult?.({ results: [[{ transcript: value }]] });
             if (type === 'error') { this.active = false; this.onerror?.({ error: value }); }
             if (type === 'end') { this.active = false; this.onend?.(); }
-          });
+          };
+          if (jarvisNativeSpeech.onEvent) jarvisNativeSpeech.onEvent(receive);
+          else window.addEventListener('jarvis-native-speech', event => receive(event.detail));
         }
         start() {
           if (this.active) return;
           this.active = true;
-          window.JarvisAndroidSpeech.start();
+          jarvisNativeSpeech.start();
         }
-        stop() { this.active = false; window.JarvisAndroidSpeech.stop(); }
+        stop() { this.active = false; jarvisNativeSpeech.stop(); }
         abort() { this.stop(); }
       };
     }
@@ -143,6 +145,8 @@
 
       recognition.onstart = () => {
         if (!listeningRequested) { recognition.abort(); return; }
+        clearTimeout(listeningTimeout);
+        listeningTimeout = setTimeout(stopListening, 15000);
         if (!isBusy) {
           setOrbState("listening");
           setHudStatus("ESCUTANDO...", "#22d3ee");
@@ -161,27 +165,34 @@
       };
 
       recognition.onerror = (event) => {
-        if (event.error === 'not-allowed') {
-          setHudStatus("MIC BLOQUEADO", "#ef4444");
-          showToast("Permissão de microfone negada. Habilite no navegador.");
+        const messages = {
+          'not-allowed': 'Autorize JARVIS Voz em Ajustes do Sistema → Privacidade e Segurança → Microfone e Reconhecimento de Fala. No celular, confira as permissões do aplicativo.',
+          'service-not-allowed': 'O reconhecimento de voz está indisponível. Confira a permissão de Reconhecimento de Fala e a conexão com a internet.',
+          'audio-capture': 'Não foi possível abrir o microfone. Confira o dispositivo de entrada e as permissões.',
+          'network': 'O serviço de reconhecimento de voz não respondeu. Confira a conexão e tente novamente.',
+          'no-speech': 'Não ouvi uma fala. Ative o microfone e tente novamente.',
+          'timeout': 'A escuta demorou demais. Confira as permissões e tente novamente.'
+        };
+        stopListening({ abort: false });
+        if (event.error !== 'aborted') {
+          setHudStatus("VOZ INDISPONÍVEL", "#ef4444");
+          showToast(messages[event.error] || 'Não foi possível reconhecer a fala. Tente novamente.');
         }
       };
 
-      recognition.onend = () => {
-        stopListening();
-      };
+      recognition.onend = () => stopListening({ abort: false });
     }
 
-    function stopListening() {
+    function stopListening({ abort = true } = {}) {
       const wasListening = listeningRequested;
       listeningRequested = false;
       isUserListeningToggled = false;
       clearTimeout(listeningTimeout);
       listeningTimeout = null;
-      if (wasListening) recognition?.abort();
+      if (wasListening && abort) recognition?.abort();
       btnToggleMic.setAttribute("aria-pressed", "false");
       btnToggleMic.title = "Ativar microfone";
-      if (!isBusy) {
+      if (!isBusy && wasListening) {
         setOrbState("idle");
         setHudStatus("OCIOSO", "#c084fc");
       }
@@ -194,10 +205,12 @@
       btnToggleMic.setAttribute("aria-pressed", "true");
       btnToggleMic.title = "Parar de ouvir";
       try {
+        // Allow the initial OS permission prompt; actual capture gets 15 seconds after onstart.
+        listeningTimeout = setTimeout(stopListening, 45000);
         recognition.start();
-        listeningTimeout = setTimeout(stopListening, 15000);
       } catch (error) {
         stopListening();
+        showToast("Não foi possível iniciar o microfone. Confira as permissões e tente novamente.");
       }
     }
 
