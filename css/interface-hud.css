@@ -71,3 +71,6 @@ body.globe-active .jarvis-atom-electron,body.globe-active #app-container * { ani
 .reactor-section .orb-wrapper { width:180px; height:180px; }
 .reactor-section .controls-bar { margin-top:0; }
 @media(max-width:600px) { #btn-face-toggle { order:4; }.hud-topbar .context-consent { order:5; }.reactor-section .orb-wrapper { width:150px; height:150px; } }
+
+/* Preserve day grouping in conversational agenda responses. */
+#speech-jarvis-text { white-space: pre-wrap; }

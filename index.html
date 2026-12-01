@@ -18,6 +18,9 @@
   <link rel="stylesheet" href="css/account.css">
   <link rel="stylesheet" href="css/planning.css">
   <link rel="stylesheet" href="css/agenda.css">
+  <link rel="stylesheet" href="css/personal-tools.css">
+  <link rel="stylesheet" href="css/map-tools.css">
+  <link rel="stylesheet" href="css/conversation.css">
 
 </head>
 <body>
@@ -87,12 +90,20 @@
         <span class="hud-map-icon">🛰</span>
         <span>MAPA GLOBAL</span>
       </a>
+      <nav class="personal-tools-nav" aria-label="Ferramentas pessoais">
+      <button id="open-people" type="button" hidden>PESSOAS</button>
+      <button id="open-enrollment" type="button" hidden>CADASTRAR PESSOA</button>
+      <button id="open-daily" type="button" aria-haspopup="dialog">RESUMO DO DIA</button>
       <button id="open-agenda" type="button" aria-haspopup="dialog">AGENDA</button>
       <button id="open-planning" type="button" aria-haspopup="dialog">TAREFAS &amp; METAS</button>
       <button id="open-account" type="button" aria-haspopup="dialog">MEU PERFIL</button>
-      <label class="context-consent" title="As notas completas do Second Brain serão enviadas à Groq junto com a conversa.">
+      <button id="open-backup" type="button" aria-haspopup="dialog">BACKUP</button>
+      <button id="open-memory" type="button" aria-haspopup="dialog">MEMÓRIA</button>
+      <button id="open-search" type="button" aria-haspopup="dialog">BUSCAR</button>
+      </nav>
+      <label class="context-consent" title="Somente o perfil e as notas selecionadas serão enviados à Groq.">
         <input type="checkbox" id="context-consent">
-        <span>Permitir envio das notas à Groq</span>
+        <span>Usar memórias selecionadas na Groq</span>
       </label>
     </header>
 
@@ -132,8 +143,11 @@
             <span>◆</span> JARVIS
           </div>
           <div id="speech-jarvis-text" class="dialogue-text" aria-live="polite" aria-atomic="true">Sistemas prontos. Às suas ordens, senhor.</div>
+          <p id="context-sources" role="status"></p>
         </div>
       </div>
+      <section id="command-preview" class="command-preview" hidden aria-labelledby="command-title"><header><div><small>CONFIRA ANTES DE SALVAR</small><h3 id="command-title"></h3></div><span id="command-kind"></span></header><ul id="command-details"></ul><p id="command-status" role="status"></p><div class="command-buttons"><button id="command-confirm" type="button">CONFIRMAR AÇÃO</button><button id="command-cancel" type="button">DESCARTAR PRÉVIA</button></div><small>A prévia expira em 5 minutos. Mudanças em outro dispositivo exigem uma nova revisão. Confirme pelo botão; a voz apenas prepara a ação.</small></section>
+
 
       <!-- Barra de Controle de Comandos -->
       <div class="controls-bar">
@@ -493,6 +507,8 @@
     </header>
     <div class="globe-content">
       <div id="globe-map" aria-label="Globo terrestre interativo"></div>
+      <details id="map-tools" class="map-tools"><summary>REGIÕES &amp; FAVORITOS</summary><p id="map-tools-status" role="status">Carregando…</p><label>Aeronaves<select id="map-aircraft-filter"><option value="all">Todos os tipos</option><option value="airliner">Comerciais</option><option value="heavy">Grande porte</option><option value="light">Leves</option><option value="helicopter">Helicópteros</option></select></label><label>Salvar região atual<input id="map-place-name" maxlength="120" placeholder="Nome da região" autocomplete="off"></label><button id="map-place-add" type="button">GUARDAR REGIÃO</button><div id="map-place-list"></div><hr><p id="map-selected-name">Clique em um avião ou navio.</p><div class="map-tools-actions"><button id="map-follow" type="button" disabled>ACOMPANHAR</button><button id="map-favorite-add" type="button" disabled>FAVORITAR</button></div><div id="map-favorite-list"></div><hr><div class="map-tools-actions"><button id="map-preferences-save" type="button" disabled>SALVAR ALTERAÇÕES</button><button id="map-preferences-reload" type="button">RECARREGAR</button></div><section id="map-preferences-conflict" hidden><p>Outra versão foi salva. O rascunho local foi mantido. Confira as regiões e favoritos remotos antes de escolher.</p><p id="map-preferences-remote"></p><button id="map-preferences-use-remote" type="button">USAR VERSÃO DO SERVIDOR</button></section><small>Favoritos guardam a última posição conhecida. Acompanhar usa novas consultas da camada; pode parar se a fonte não retornar o alvo. Salve para sincronizar entre dispositivos.</small></details>
+
       <div id="flight-preview" role="tooltip" hidden></div>
       <aside id="flight-details" aria-label="Detalhes do voo selecionado" hidden>
         <button id="flight-details-close" type="button">Fechar detalhes</button>
@@ -518,6 +534,7 @@
       <label class="account-check"><input id="account-motion" disabled type="checkbox"> Reduzir animações</label>
       <div class="account-actions"><button id="account-save" type="submit" disabled>SALVAR PERFIL</button><button id="account-reload" type="button">RECARREGAR PERFIL</button></div>
     </form>
+    <section aria-labelledby="telegram-profile-title"><h3 id="telegram-profile-title">Telegram do seu perfil</h3><p>Vincule sua conta para receber seus resumos e lembretes de compromissos. A primeira mensagem com o código confirma o vínculo; outras mensagens não executam comandos.</p><p id="telegram-profile-status" role="status">Consultando vínculo…</p><button id="telegram-connect" type="button" disabled>VINCULAR TELEGRAM</button> <button id="telegram-disconnect" type="button" hidden>DESCONECTAR TELEGRAM</button><p><a id="telegram-pair-link" hidden target="_blank" rel="noopener noreferrer">ABRIR BOT E ENVIAR CÓDIGO</a></p><code id="telegram-pair-code" style="overflow-wrap:anywhere"></code></section>
     <section><h3>Imagens guardadas</h3><p>PNG/JPEG · até 5 MB por arquivo · cópias otimizadas até 1600 px · 100 imagens e 100 MB por usuário. A foto do perfil não altera o reconhecimento facial.</p><div id="account-images" class="account-images"></div></section>
     <section><h3>Conversas salvas</h3><p>Últimas 50 conversas. O restante permanece no banco.</p><button id="account-history-refresh" type="button">ATUALIZAR HISTÓRICO</button><div id="account-history" class="account-history"></div></section>
   </dialog>
@@ -555,10 +572,21 @@
     <section id="agenda-editor" class="agenda-editor" hidden aria-labelledby="agenda-editor-title"><h3 id="agenda-editor-title">Novo compromisso</h3><p id="agenda-draft-status" role="status"></p><form id="agenda-form"><label>Título<input id="agenda-item-title" required maxlength="160" autocomplete="off"></label><div class="agenda-form-grid"><label>Início<input id="agenda-start" type="datetime-local" required min="2000-01-01T00:00" max="2099-12-31T23:59"></label><label>Fim<input id="agenda-end" type="datetime-local" required min="2000-01-01T00:00" max="2099-12-31T23:59"></label><label>Lembrar<select id="agenda-reminder"><option value="">Sem lembrete</option><option value="0">No horário</option><option value="5">5 minutos antes</option><option value="10">10 minutos antes</option><option value="15">15 minutos antes</option><option value="30">30 minutos antes</option><option value="60">1 hora antes</option><option value="1440">1 dia antes</option></select></label></div><p id="agenda-duration"></p><label>Local ou link<input id="agenda-location" maxlength="240" autocomplete="off"></label><label>Descrição<textarea id="agenda-description" rows="3" maxlength="2000"></textarea></label><div class="agenda-editor-actions"><button type="submit" id="agenda-submit">SALVAR COMPROMISSO</button><button id="agenda-close-editor" type="button">FECHAR RASCUNHO</button><button id="agenda-discard-draft" type="button">DESCARTAR RASCUNHO</button></div></form></section>
     <section id="agenda-conflict" class="agenda-warning" hidden><h3>O compromisso mudou em outro dispositivo</h3><p>Seu rascunho foi mantido. Confira a versão salva abaixo antes de escolher.</p><div id="agenda-conflict-preview"></div><button id="agenda-use-remote" type="button">CARREGAR VERSÃO SALVA</button><button id="agenda-keep-draft" type="button">MANTER RASCUNHO</button></section>
     <section id="agenda-confirm" class="agenda-warning" hidden><p id="agenda-confirm-message"></p><button id="agenda-confirm-yes" type="button">CONFIRMAR</button><button id="agenda-confirm-no" type="button">VOLTAR</button></section>
+    <p id="telegram-notifications-status" hidden role="status" style="text-align:center;color:#c4b5d8;font-size:12px"></p>
     <footer class="agenda-footnote">Compromissos salvos ficam disponíveis no Mac e no celular. Os lembretes dependem do JARVIS aberto e da conexão com o Mac; não são alarmes garantidos com o app fechado.</footer>
   </dialog>
 
+  <dialog id="memory-dialog" class="personal-dialog" aria-labelledby="memory-title"><header><div><small>CONTEXTO SOB SEU CONTROLE</small><h2 id="memory-title">Memória nas conversas</h2></div><button id="memory-close" type="button" aria-label="Fechar memória">✕</button></header><p>Selecione o que pode ser enviado à Groq junto com sua próxima mensagem. Usamos somente a versão salva no servidor. O envio fica desativado ao reabrir o aplicativo.</p><p id="memory-status" role="status"></p><label><input id="memory-profile" type="checkbox"> Nome e bio do perfil</label><div id="memory-notes"></div><div class="personal-actions"><button id="memory-preview" type="button">CONFERIR CONTEÚDO</button><button id="memory-apply" type="button">AUTORIZAR SELEÇÃO</button><button id="memory-off" type="button">DESATIVAR ENVIO</button></div><pre id="memory-content" hidden></pre><p>Para corrigir ou excluir informações, edite o perfil ou a nota original. Sugestões da IA só viram notas após sua revisão.</p><button id="memory-edit-profile" type="button">EDITAR PERFIL</button><section id="memory-suggestion" hidden><h3>Memória sugerida pelo JARVIS</h3><p id="memory-suggestion-text"></p><button id="memory-review-suggestion" type="button">REVISAR COMO NOVA NOTA</button><button id="memory-dismiss-suggestion" type="button">DESCARTAR SUGESTÃO</button></section></dialog>
+  <dialog id="search-dialog" class="personal-dialog" aria-labelledby="search-title"><header><div><small>CONSULTA PRIVADA / SEM ENVIO À IA</small><h2 id="search-title">Buscar nas suas informações</h2></div><button id="search-close" type="button" aria-label="Fechar busca">✕</button></header><form id="search-form"><label>Palavra ou trecho<input id="search-query" required maxlength="120" type="search" placeholder="Ex.: estudos, projeto, viagem" autocomplete="off"></label><label>Origem<select id="search-kind"><option value="all">Notas e conversas</option><option value="notes">Notas</option><option value="history">Conversas</option></select></label><button type="submit">BUSCAR</button></form><p id="search-status" role="status">Busca por palavras, sem diferenciar maiúsculas ou acentos comuns. Até 25 resultados por origem; refine o termo para encontrar outros.</p><div id="search-results"></div><section id="search-conversation" hidden><h3>Conversa salva</h3><pre id="search-conversation-content"></pre></section></dialog>
+
+  <dialog id="backup-dialog" class="personal-dialog" aria-labelledby="backup-title"><header><div><small>PROTEÇÃO DOS SEUS DADOS</small><h2 id="backup-title">Backup & restauração</h2></div><button id="backup-close" type="button" aria-label="Fechar backup">✕</button></header><p>Backup completo do banco local: notas, perfil, imagens, histórico, tarefas e agenda. A verificação restaura uma cópia isolada e mantém o banco em uso intacto.</p><p id="backup-status" role="status">Carregando…</p><dl id="backup-details"></dl><div class="personal-actions"><button id="backup-run" type="button">FAZER BACKUP AGORA</button><button id="backup-verify" type="button">TESTAR RESTAURAÇÃO</button><button id="backup-recover" type="button">CRIAR CÓPIA DE RECUPERAÇÃO</button><button id="backup-refresh" type="button">ATUALIZAR STATUS</button></div><p>O backup automático é diário, enquanto o Mac e o Docker estiverem disponíveis. Se houver falha, ela aparecerá aqui. Nenhuma cópia antiga é apagada automaticamente.</p><p>A recuperação definitiva é feita primeiro em um banco separado. O banco atual nunca é substituído por este painel. Os arquivos ficam no Mac; uma cópia externa continua necessária para proteger contra perda do computador.</p></dialog>
+
+  <dialog id="people-dialog" class="personal-dialog" aria-labelledby="people-title"><header><div><small>ADMINISTRAÇÃO / ACESSOS</small><h2 id="people-title">Pessoas cadastradas</h2></div><button id="people-close" type="button" aria-label="Fechar pessoas">✕</button></header><p>Gerencie nomes do cadastro facial e acessos. Desativar preserva notas, tarefas e perfil. O nome e a foto do perfil pessoal são editados pela própria pessoa.</p><p id="people-status" role="status"></p><button id="people-refresh" type="button">ATUALIZAR LISTA</button><div id="people-list"></div><section id="people-confirm" hidden><h3>Conferir alteração</h3><p id="people-confirm-text"></p><button id="people-confirm-yes" type="button">CONFIRMAR ALTERAÇÃO</button> <button id="people-confirm-no" type="button">VOLTAR</button></section></dialog>
+  <dialog id="enrollment-dialog" class="personal-dialog" aria-labelledby="enrollment-title"><header><div><small>CADASTRO FACIAL PRIVADO</small><h2 id="enrollment-title">Cadastrar pessoa</h2></div><button id="enrollment-close" type="button" aria-label="Fechar cadastro">✕</button></header><p id="enrollment-explanation">A pessoa terá um perfil próprio, com notas e tarefas separadas. Posicione somente o rosto dela na câmera. A foto e a assinatura facial serão armazenadas no banco do JARVIS.</p><label>Nome de exibição<input id="enrollment-name" maxlength="120" autocomplete="off"></label><label>Câmera<select id="enrollment-source"><option value="server">Câmera do Mac que executa o JARVIS</option><option value="device">Câmera deste dispositivo</option></select></label><div class="enrollment-camera"><video id="enrollment-video" autoplay playsinline muted hidden></video><img id="enrollment-preview" alt="Prévia da câmera do Mac" hidden></div><p id="enrollment-status" role="status">Abra a câmera para preparar o cadastro.</p><button id="enrollment-start" type="button">ABRIR CÂMERA</button> <button id="enrollment-capture" type="button" disabled>CAPTURAR 5 AMOSTRAS</button> <button id="enrollment-save" type="button" disabled>CONFIRMAR CADASTRO</button><p id="enrollment-footer">Este cadastro não troca sua sessão atual. Para entrar como a nova pessoa, encerre a sessão e faça o reconhecimento facial novamente.</p></dialog>
+  <dialog id="daily-dialog" class="personal-dialog daily-dialog" aria-labelledby="daily-title"><header><div><small>AGENDA + TAREFAS / SEM ENVIO À IA</small><h2 id="daily-title">Resumo do dia</h2></div><button id="daily-close" type="button" aria-label="Fechar resumo">✕</button></header><form id="daily-form"><label>Data<input id="daily-date" type="date" required min="2000-01-01" max="2099-12-31"></label><button type="submit">ATUALIZAR RESUMO</button><button id="daily-today" type="button">HOJE</button></form><p id="daily-status" role="status">Carregando…</p><div id="daily-counts" class="daily-counts"></div><section><h3>Compromissos</h3><div id="daily-events"></div><button id="daily-open-agenda" type="button">ABRIR AGENDA</button></section><section><h3>Tarefas com prazo no dia</h3><div id="daily-due"></div></section><section><h3>Pendências atrasadas</h3><div id="daily-overdue"></div><button id="daily-open-tasks" type="button">ABRIR TAREFAS &amp; METAS</button></section><p id="daily-unscheduled"></p><label><input id="daily-auto" type="checkbox"> Mostrar o resumo uma vez por dia ao abrir o painel neste dispositivo</label><p>O resumo consulta os dados salvos e não cria compromissos. Eventos cancelados são omitidos. Tarefas concluídas são contadas pelo prazo, não pela data de conclusão.</p></dialog>
+
   <script src="js/state.js"></script>
+  <script src="js/notes-identity.js"></script>
   <script src="js/brain.js"></script>
   <script src="js/notes-sync.js"></script>
   <script src="js/voice.js"></script>
@@ -566,6 +594,15 @@
   <script src="js/account.js"></script>
   <script src="js/planning.js"></script>
   <script src="js/agenda.js"></script>
+  <script src="js/memory.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/backup.js"></script>
+  <script src="js/daily-summary.js"></script>
+  <script src="js/commands.js"></script>
+  <script src="js/enrollment.js"></script>
+  <script src="js/people.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/telegram-profile.js"></script>
   <script src="js/chat.js"></script>
   <script src="js/app.js"></script>
   <script src="js/face-mode.js"></script>
@@ -574,6 +611,7 @@
   <script src="js/vessels.js"></script>
   <script src="js/map-location.js"></script>
   <script src="js/webcams.js"></script>
+  <script src="js/map-tools.js"></script>
   <script src="js/globe.js"></script>
   <script src="js/interface-hud.js"></script>
 </body>

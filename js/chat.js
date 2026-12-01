@@ -7,19 +7,22 @@
        O frontend não envia Authorization nem acessa a GROQ_API_KEY.
        ========================================================================== */
     async function processUserCommand(commandText) {
+      if(await window.JarvisCommands?.respond(commandText))return;
+      if(window.JarvisCommands&&!window.JarvisCommands.begin()){showToast("Aguarde a confirmação atual antes de enviar outro comando.");return;}
       isBusy = true;
       setOrbState("thinking");
       setHudStatus("PROCESSANDO...", "#eab308");
 
       // Registra mensagem do usuário no histórico da sessão
-      sessionHistory.push({ role: "user", content: commandText });
+      const userEntry={role:"user",content:commandText};
+      // Only successful AI turns enter the provider history. Local commands stay private.
 
       try {
         const weatherReply = window.JarvisWeather
           ? await window.JarvisWeather.answerIfRequested(commandText)
           : null;
         if (weatherReply) {
-          sessionHistory.push({ role: "assistant", content: weatherReply });
+          // Weather is a local tool result, not automatic context for the language model.
           window.JarvisAccount?.recordTurn(commandText, weatherReply);
           setDialogueText(null, weatherReply);
           setHudStatus("ONLINE", "#10b981");
@@ -33,15 +36,18 @@
           return;
         }
 
+        const memoryGeneration=window.JarvisMemory.version();
         const response = await fetch(`${window.JARVIS_API_BASE_URL}/api/chat`, {
           method: "POST",
           headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            ...window.JarvisMemory?.headers()
           },
           body: JSON.stringify({
             message: commandText,
-            history: sessionHistory.slice(0, -1).slice(-10),
-            context: contextConsent && contextConsent.checked ? buildBrainContext() : ""
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            history: sessionHistory.slice(-10),
+            ...(await window.JarvisMemory.payload())
           })
         });
 
@@ -58,6 +64,8 @@
           return;
         }
 
+        if(data.command?.handled){const index=sessionHistory.indexOf(userEntry);if(index>=0)sessionHistory.splice(index,1);window.JarvisCommands.receive(data.command);window.JarvisAccount?.recordTurn(commandText,data.response);setDialogueText(null,data.response);setHudStatus("ONLINE", "#10b981");setOrbState("idle");speakText(data.command.action ? `${data.command.action.title}. ${data.command.action.details.join(". ")}. Diga pode confirmar ou descartar.` : data.response);return;}
+        window.JarvisMemory?.used(data.sources);
         const rawReply = data.response || "";
 
         if (!rawReply) {
@@ -76,15 +84,11 @@
 
         if (saveMatch) {
           const [, area, title, body] = saveMatch;
-          if (typeof saveNoteFromAI === "function") {
-            saveNoteFromAI(area, title, body);
-          } else {
-            console.warn("Armazenamento de memórias ainda não está disponível no backend Java.");
-          }
+          window.JarvisMemory?.suggest(area, title, body);
           cleanReply = rawReply.replace(saveRegex, "").trim();
         }
 
-        sessionHistory.push({ role: "assistant", content: cleanReply });
+        if(memoryGeneration===window.JarvisMemory.version())sessionHistory.push(userEntry,{ role: "assistant", content: cleanReply });
         window.JarvisAccount?.recordTurn(commandText, cleanReply);
 
         setDialogueText(null, cleanReply);
