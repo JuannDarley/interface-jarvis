@@ -38,6 +38,8 @@
     const refresh = pill.querySelector('button[id$="refresh"]');
     const update = () => {
       const text = status.textContent;
+      status.title = text;
+      status.tabIndex = text && toggle.checked ? 0 : -1;
       pill.dataset.state = toggle.disabled ? 'unavailable' : !toggle.checked ? 'off' :
         /indispon|falh|erro|limite|aguarde|429|chave|não foi|não respondeu/i.test(text) ? 'error' :
         refresh.disabled ? 'loading' : 'on';
