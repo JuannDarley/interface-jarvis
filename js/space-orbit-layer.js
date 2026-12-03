@@ -1,8 +1,8 @@
 /* MapLibre custom layer: use its own globe projection; no second scene or renderer. */
 window.JarvisSpaceOrbitLayer = class {
-  constructor(onError) { this.id='space-orbital-3d';this.type='custom';this.renderingMode='2d';this.programs=new Map();this.points=[];this.satellite=null;this.orbits=false;this.satellites=false;this.dirty=true;this.onError=onError; }
+  constructor(onError) { this.id='space-orbital-3d';this.type='custom';this.renderingMode='2d';this.programs=new Map();this.points=[];this.background=[];this.satellite=null;this.orbits=false;this.satellites=false;this.dirty=true;this.onError=onError; }
   onAdd(map,gl) { this.map=map;this.buffer=gl.createBuffer(); }
-  update(points,satellite,orbits,satellites) { this.points=points||[];this.satellite=satellite;this.orbits=orbits;this.satellites=satellites;this.dirty=true;this.map?.triggerRepaint(); }
+  update(points,satellite,orbits,satellites,background=[]) { this.background=background;this.points=points||[];this.satellite=satellite;this.orbits=orbits;this.satellites=satellites;this.dirty=true;this.map?.triggerRepaint(); }
   shader(gl,description) {
     if(this.programs.has(description.variantName))return this.programs.get(description.variantName);
     const program=gl.createProgram();const shaders=[];
@@ -11,7 +11,8 @@ window.JarvisSpaceOrbitLayer = class {
 ${description.vertexShaderPrelude}
 ${description.define}
 in vec3 a_position;
-void main(){gl_Position=projectTileWithElevation(a_position.xy,a_position.z);gl_PointSize=20.0;}`],[gl.FRAGMENT_SHADER,`#version 300 es
+uniform float u_size;
+void main(){gl_Position=projectTileWithElevation(a_position.xy,a_position.z);gl_PointSize=u_size;}`],[gl.FRAGMENT_SHADER,`#version 300 es
 precision highp float;
 uniform bool u_satellite;
 out vec4 color;
@@ -34,7 +35,7 @@ void main(){if(u_satellite){vec2 p=abs(gl_PointCoord-vec2(.5));bool body=p.x<.10
       gl.uniform1f(gl.getUniformLocation(program,'u_projection_transition'),d.projectionTransition);
       gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);
       if(this.dirty) {
-        const coordinates=[...this.points,...(this.satellite?[this.satellite]:[])].flatMap(([lng,lat,height])=>{
+        const coordinates=[...this.points,...this.background,...(this.satellite?[this.satellite]:[])].flatMap(([lng,lat,height])=>{
           const c=window.maplibregl.MercatorCoordinate.fromLngLat([lng,lat]);return [c.x,c.y,height];
         });
         gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(coordinates),gl.DYNAMIC_DRAW);this.dirty=false;
@@ -44,7 +45,10 @@ void main(){if(u_satellite){vec2 p=abs(gl_PointCoord-vec2(.5));bool body=p.x<.10
       gl.uniform1i(gl.getUniformLocation(program,'u_satellite'),0);
       if(this.orbits&&this.points.length)gl.drawArrays(gl.LINE_STRIP,0,this.points.length);
       gl.uniform1i(gl.getUniformLocation(program,'u_satellite'),1);
-      if(this.satellites&&this.satellite)gl.drawArrays(gl.POINTS,this.points.length,1);
+      gl.uniform1f(gl.getUniformLocation(program,'u_size'),8);
+      if(this.satellites&&this.background.length)gl.drawArrays(gl.POINTS,this.points.length,this.background.length);
+      gl.uniform1f(gl.getUniformLocation(program,'u_size'),20);
+      if(this.satellites&&this.satellite)gl.drawArrays(gl.POINTS,this.points.length+this.background.length,1);
     } catch(error) {this.failed=true;this.onError?.(error);}
   }
   onRemove(map,gl) {gl.deleteBuffer(this.buffer);for(const {program} of this.programs.values())gl.deleteProgram(program);this.programs.clear();this.map=null;}

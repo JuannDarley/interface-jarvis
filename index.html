@@ -520,12 +520,14 @@
           <label><input id="space-orbits" type="checkbox"> ÓRBITA 3D</label>
           <label><input id="space-groundtrack" type="checkbox"> PROJEÇÃO NO SOLO</label>
         </div>
-        <label>Categoria<select id="space-category"><option value="all">Todo o catálogo de estações</option><option value="primary">ISS e Tiangong</option><option value="associated">Demais objetos associados</option></select></label>
+        <label>Categoria<select id="space-category"><option value="all">Todos os ativos públicos</option><option value="primary">ISS e Tiangong</option><option value="starlink">Starlink (por nome)</option><option value="other">Outros ativos</option></select></label>
+        <label>Quantidade no mapa<select id="space-density"><option value="auto">Modo leve (automático)</option><option value="all">Todos na região (Mac)</option></select></label>
         <label>Buscar no catálogo<input id="space-search" type="search" maxlength="100" placeholder="ISS, nome ou NORAD" autocomplete="off"></label>
+        <p id="space-catalog-count" role="status">Catálogo carregado sob demanda.</p>
         <label>Satélite<select id="space-selection"><option value="25544">ISS · 25544</option></select></label>
         <div class="space-actions"><button id="space-focus" type="button" disabled>LOCALIZAR</button><button id="space-follow" type="button" aria-pressed="false" disabled>ACOMPANHAR</button></div>
         <section id="space-information" aria-label="Informações orbitais"></section>
-        <small>Posição calculada por SGP4/SDP4. Ícone no solo identifica o ponto sob o satélite; o marcador elevado e a órbita usam altitude em escala real. Sem recepção de sinais.</small>
+        <small>Posições calculadas por SGP4/SDP4. Pontos no solo permitem selecionar os satélites; o marcador elevado e a órbita usam altitude em escala real. Sem recepção de sinais. Catálogo de ativos com elementos públicos; não inclui todos os objetos em órbita. Visibilidade a olho nu ainda não é calculada. A órbita detalhada pertence apenas ao alvo selecionado.</small>
         <details><summary>Próximas fases</summary><p>Passagens, estações terrestres, meteorologia e telemetria: ainda não implementadas.</p><p>RF / antena: HARDWARE NOT CONNECTED.</p></details>
       </aside>
       <div id="flight-preview" role="tooltip" hidden></div>
